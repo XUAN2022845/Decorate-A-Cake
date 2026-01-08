@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cake Decorator</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            /* slate-50 */
+            --panel: #ffffff;
+            --ink: #0f172a;
+            /* slate-900 */
+            --muted: #64748b;
+            /* slate-500 */
+            --accent: #ef4444;
+            /* red-500 */
+            --accent-2: #a78bfa;
+            /* violet-400 */
+            --accent-3: #22c55e;
+            /* green-500 */
+            --accent-4: #f59e0b;
+            /* amber-500 */
+            --shadow: 0 10px 25px rgba(2, 6, 23, 0.08);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+            color: var(--ink);
+            background: linear-gradient(180deg, #fff, var(--bg));
+        }
+
+        .app {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 16px;
+            padding: 16px;
+            max-width: 1200px;
+            margin: 0 auto
+        }
+
+        @media (max-width: 900px) {
+            .app {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--panel);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 16px
+        }
+
+        .toolbar h2 {
+            margin: 0 0 8px 0;
+            font-size: 18px
+        }
+
+        .section {
+            border-top: 1px dashed #e2e8f0;
+            padding-top: 12px;
+            margin-top: 12px
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .btn {
+            appearance: none;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            padding: 10px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 2px 0 rgba(2, 6, 23, 0.04)
+        }
+
+        .btn:hover {
+            transform: translateY(-1px)
+        }
+
+        .btn:active {
+            transform: translateY(0)
+        }
+
+        .btn.primary {
+            background: var(--ink);
+            color: #fff;
+            border-color: transparent
+        }
+
+        .btn.ghost {
+            background: #fff
+        }
+
+        .btn.small {
+            padding: 6px 8px;
+            font-size: 12px
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border: 1px solid #e5e7eb;
+            border-radius: 999px;
+            background: #fff
+        }
+
+        .chip input[type="color"] {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: none;
+            padding: 0
+        }
+
+        .stage-wrap {
+            position: relative;
+            aspect-ratio: 1/1;
+            width: 100%;
+            max-width: 720px;
+            margin-inline: auto
+        }
+
+        .stage {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: radial-gradient(120% 120% at 50% 40%, #fff 0%, #f5f7fb 55%, #e8eef9 100%);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow)
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 12px;
+            border: 1px solid #e5e7eb;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: #fff
+        }
+
+        /* Selection adornments */
+        .selected-outline {
+            pointer-events: none
+        }
+
+        .floating-controls {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 12px;
+            display: flex;
+            gap: 8px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: var(--shadow)
+        }
+
+        .floating-controls input[type="range"] {
+            width: 120px
+        }
+
+        .footer-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .brand {
+            font-weight: 800;
+            letter-spacing: 0.3px
+        }
+
+        .badge {
+            background: #eef2ff;
+            color: #3730a3;
+            border-radius: 999px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 700
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <aside class="panel toolbar">
+            <div class="brand">🍰 Cake Decorator</div>
+            <div class="hint" style="margin-top:4px">Drag items onto the cake. Tap an item to edit, rotate, scale, or
+                delete.</div>
+
+            <div class="section">
+                <h2>Base & Frosting</h2>
+                <div class="row" style="align-items:center">
+                    <label class="chip">Frosting color <input id="frostColor" type="color" value="#ffd1e6" /></label>
+                    <button class="btn small ghost" id="toggleView">View: 3D</button>
+                    <button class="btn small ghost" id="randomize">Randomize</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Add Decorations</h2>
+                <div class="row">
+                    <button class="btn" data-tool="strawberry">🍓 Strawberry</button>
+                    <button class="btn" data-tool="candle">🕯️ Candle</button>
+                    <button class="btn" data-tool="flower">🌸 Flower</button>
+                    <button class="btn" data-tool="sprinkles">✨ Sprinkles brush</button>
+                    <button class="btn" data-tool="text">🔤 Add text</button>
+                </div>
+                <div class="hint" style="margin-top:6px">Sprinkles: click/drag on cake to scatter.</div>
+            </div>
+
+            <div class="section">
+                <h2>Project</h2>
+                <div class="row">
+                    <button class="btn ghost" id="clearAll">Clear</button>
+                    <button class="btn primary" id="savePNG">Save PNG</button>
+                    <button class="btn ghost" id="saveSVG">Save SVG</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Shortcuts</h2>
+                <div class="hint">Delete item: <span class="kbd">Backspace</span> • Deselect: <span
+                        class="kbd">Esc</span></div>
+            </div>
+        </aside>
+
+        <main class="panel">
+            <div class="stage-wrap">
+                <!-- Floating controls appear here when an item is selected -->
+                <div id="floatingControls" class="floating-controls" style="display:none">
+                    <label class="hint">Rotate <input id="rotSlider" type="range" min="-180" max="180"
+                            value="0"></label>
+                    <label class="hint">Scale <input id="scaleSlider" type="range" min="30" max="200"
+                            value="100"></label>
+                    <button class="btn small ghost" id="deleteSelected">Delete</button>
+                </div>
+
+                <!-- The SVG design surface -->
+                <svg id="stage" class="stage" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Backdrop -->
+                    <defs>
+                        <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
+                            <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0b1220" flood-opacity="0.18" />
+                        </filter>
+                        <linearGradient id="frostGrad" x1="0" x2="0" y1="0" y2="1">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+                            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.6" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Table / stand -->
+                    <ellipse cx="400" cy="670" rx="260" ry="40" fill="#dbeafe" />
+                    <rect x="300" y="520" width="200" height="160" rx="20" fill="#c7d2fe" filter="url(#softShadow)" />
+                    <ellipse cx="400" cy="520" rx="220" ry="55" fill="#e2e8f0" filter="url(#softShadow)" />
+
+                    <!-- Cake group -->
+                    <g id="cake" transform="translate(400 420)">
+                        <!-- Base (3D toggle alters these) -->
+                        <ellipse id="cakeTop" cx="0" cy="-80" rx="180" ry="120" fill="#ffd1e6" />
+                        <rect id="cakeSide" x="-180" y="-80" width="360" height="180" rx="24" fill="#ffc0db" />
+                        <ellipse id="cakeBottom" cx="0" cy="100" rx="180" ry="40" fill="#f5b3cf" />
+                        <!-- Glaze drip -->
+                        <path id="drip"
+                            d="M -180 -60 C -120 -40, -60 -40, 0 -60 C 60 -75, 120 -70, 180 -60 L 180 10 C 140 0, 120 20, 100 30 C 70 45, 40 20, 20 35 C -10 60, -30 40, -50 55 C -80 75, -110 40, -130 55 C -160 75, -170 40, -180 30 Z"
+                            fill="url(#frostGrad)" opacity="0.65" />
+                    </g>
+
+                    <!-- Decorations live here -->
+                    <g id="decorations"></g>
+
+                    <!-- Selection outline (rendered above all) -->
+                    <rect id="selectionOutline" class="selected-outline" x="0" y="0" width="0" height="0" rx="10"
+                        ry="10" fill="none" stroke="#6366f1" stroke-dasharray="6 4" stroke-width="2" opacity="0" />
+                </svg>
+            </div>
+
+            <div class="footer-actions" style="margin-top:12px">
+                <span class="hint">Tip: Use the <strong>Sprinkles brush</strong> to quickly decorate areas.</span>
+                <span class="badge">Prototype</span>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const stage = document.getElementById('stage');
+            const decos = document.getElementById('decorations');
+            const frosting = document.getElementById('cakeTop');
+            const cakeSide = document.getElementById('cakeSide');
+            const cakeBottom = document.getElementById('cakeBottom');
+            const drip = document.getElementById('drip');
+            const frostPicker = document.getElementById('frostColor');
+            const toggleViewBtn = document.getElementById('toggleView');
+            const randomizeBtn = document.getElementById('randomize');
+            const clearBtn = document.getElementById('clearAll');
+            const savePNGBtn = document.getElementById('savePNG');
+            const saveSVGBtn = document.getElementById('saveSVG');
+
+            const tools = document.querySelectorAll('[data-tool]');
+            let activeTool = null;
+
+            // Selection controls
+            const outline = document.getElementById('selectionOutline');
+            const controls = document.getElementById('floatingControls');
+            const rotSlider = document.getElementById('rotSlider');
+            const scaleSlider = document.getElementById('scaleSlider');
+            const deleteBtn = document.getElementById('deleteSelected');
+            let selected = null;
+
+            // View toggle (3D-ish vs top)
+            let is3D = true;
+            function setView() {
+                if (is3D) {
+                    // 3D: show ellipses & side
+                    cakeSide.setAttribute('display', '');
+                    cakeBottom.setAttribute('display', '');
+                    drip.setAttribute('display', '');
+                    document.getElementById('cakeTop').setAttribute('ry', '120');
+                    document.getElementById('cakeTop').setAttribute('cy', '-80');
+                } else {
+                    // Top view: hide side and bottom, make top a circle
+                    cakeSide.setAttribute('display', 'none');
+                    cakeBottom.setAttribute('display', 'none');
+                    drip.setAttribute('display', 'none');
+                    document.getElementById('cakeTop').setAttribute('ry', '180');
+                    document.getElementById('cakeTop').setAttribute('cy', '0');
+                }
+                toggleViewBtn.textContent = `View: ${is3D ? 'Top' : '3D'}`;
+            }
+            setView();
+
+            toggleViewBtn.addEventListener('click', () => { is3D = !is3D; setView(); });
+
+            // Frosting color updates top + sides harmoniously
+            function shade(hex, percent) {
+                const num = parseInt(hex.replace('#', ''), 16);
+                const r = (num >> 16) & 0xff, g = (num >> 8) & 0xff, b = num & 0xff;
+                const amt = Math.round(2.55 * percent);
+                const nr = Math.min(255, Math.max(0, r + amt));
+                const ng = Math.min(255, Math.max(0, g + amt));
+                const nb = Math.min(255, Math.max(0, b + amt));
+                return '#' + (1 << 24 | (nr << 16) | (ng << 8) | nb).toString(16).slice(1);
+            }
+            function setFrost(hex) {
+                frosting.setAttribute('fill', hex);
+                cakeSide.setAttribute('fill', shade(hex, -8));
+                cakeBottom.setAttribute('fill', shade(hex, -14));
+            }
+            frostPicker.addEventListener('input', e => setFrost(e.target.value));
+            setFrost(frostPicker.value);
+
+            // Tool activation
+            tools.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeTool = btn.dataset.tool;
+                    tools.forEach(b => b.classList.toggle('primary', b === btn));
+                    if (activeTool !== 'sprinkles') stage.style.cursor = 'default';
+                })
+            });
+
+            // Randomize quick fun preset
+            function randomize() {
+                decos.innerHTML = '';
+                const palette = ['#ff7aa2', '#ffcc66', '#8bd3dd', '#a3e635', '#f472b6', '#60a5fa'];
+                frostPicker.value = palette[Math.floor(Math.random() * palette.length)];
+                setFrost(frostPicker.value);
+                // sprinkle some strawberries & flowers
+                for (let i = 0; i < 5; i++) addStrawberry(260 + Math.random() * 280, 260 + Math.random() * 180);
+                for (let i = 0; i < 6; i++) addFlower(200 + Math.random() * 360, 250 + Math.random() * 220);
+                for (let i = 0; i < 50; i++) addSprinkle(190 + Math.random() * 420, 230 + Math.random() * 260);
+            }
+            randomizeBtn.addEventListener('click', randomize);
+
+            // Clear
+            clearBtn.addEventListener('click', () => { decos.innerHTML = ''; deselect(); });
+
+            // Save PNG
+            async function savePNG() {
+                const svgData = new XMLSerializer().serializeToString(stage);
+                const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(svgBlob);
+                const img = new Image();
+                const { width, height } = stage.viewBox.baseVal;
+                await new Promise(res => { img.onload = () => res(); img.src = url; });
+                const canvas = document.createElement('canvas');
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0);
+                URL.revokeObjectURL(url);
+                const a = document.createElement('a');
+                a.download = 'cake-design.png';
+                a.href = canvas.toDataURL('image/png');
+                a.click();
+            }
+            savePNGBtn.addEventListener('click', savePNG);
+
+            // Save SVG
+            function saveSVG() {
+                const data = new XMLSerializer().serializeToString(stage);
+                const blob = new Blob([data], { type: 'image/svg+xml' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = 'cake-design.svg'; a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+            saveSVGBtn.addEventListener('click', saveSVG);
+
+            // Create elements
+            function makeDraggable(g) {
+                g.classList.add('decoration');
+                g.style.cursor = 'grab';
+                g.dataset.x = g.dataset.x || 400; // default center
+                g.dataset.y = g.dataset.y || 400;
+                g.dataset.r = g.dataset.r || 0;
+                g.dataset.s = g.dataset.s || 100;
+                updateTransform(g);
+
+                g.addEventListener('pointerdown', (e) => {
+                    select(g);
+                    g.setPointerCapture(e.pointerId);
+                    g.style.cursor = 'grabbing';
+                    const start = { x: e.clientX, y: e.clientY, gx: +g.dataset.x, gy: +g.dataset.y };
+                    function move(ev) {
+                        const dx = ev.clientX - start.x;
+                        const dy = ev.clientY - start.y;
+                        g.dataset.x = start.gx + dx * (800 / stage.clientWidth);
+                        g.dataset.y = start.gy + dy * (800 / stage.clientHeight);
+                        updateTransform(g); positionOutline(g); positionControls();
+                    }
+                    function up(ev) {
+                        g.releasePointerCapture(e.pointerId);
+                        g.style.cursor = 'grab';
+                        window.removeEventListener('pointermove', move);
+                        window.removeEventListener('pointerup', up);
+                    }
+                    window.addEventListener('pointermove', move);
+                    window.addEventListener('pointerup', up);
+                });
+
+                // Tap to select (also bring to front)
+                g.addEventListener('pointerup', () => {
+                    decos.appendChild(g);
+                    select(g);
+                });
+            }
+
+            function updateTransform(g) {
+                const x = +g.dataset.x, y = +g.dataset.y, r = +g.dataset.r, s = +g.dataset.s / 100;
+                g.setAttribute('transform', `translate(${x} ${y}) rotate(${r}) scale(${s})`);
+            }
+
+            function select(g) {
+                selected = g;
+                rotSlider.value = g.dataset.r || 0;
+                scaleSlider.value = g.dataset.s || 100;
+                controls.style.display = 'flex';
+                positionControls();
+                positionOutline(g);
+            }
+            function deselect() {
+                selected = null; controls.style.display = 'none';
+                outline.setAttribute('opacity', '0');
+            }
+            function positionControls() {
+                if (!selected) return;
+                // position is handled with fixed bar centered; nothing dynamic needed
+            }
+            function positionOutline(g) {
+                const bbox = g.getBBox();
+                outline.setAttribute('x', bbox.x - 6);
+                outline.setAttribute('y', bbox.y - 6);
+                outline.setAttribute('width', bbox.width + 12);
+                outline.setAttribute('height', bbox.height + 12);
+                outline.setAttribute('opacity', '1');
+            }
+
+            rotSlider.addEventListener('input', () => {
+                if (!selected) return; selected.dataset.r = rotSlider.value; updateTransform(selected); positionOutline(selected);
+            });
+            scaleSlider.addEventListener('input', () => {
+                if (!selected) return; selected.dataset.s = scaleSlider.value; updateTransform(selected); positionOutline(selected);
+            });
+
+            // Tool handlers
+            function addStrawberry(x, y) {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.dataset.x = x; g.dataset.y = y; g.dataset.s = 80; g.dataset.r = (Math.random() * 30 - 15).toFixed(1);
+                const body = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                body.setAttribute('d', 'M0,-35 C20,-35 35,-18 35,5 C35,28 18,45 0,50 C-18,45 -35,28 -35,5 C-35,-18 -20,-35 0,-35 Z');
+                body.setAttribute('fill', '#ff4d6d'); body.setAttribute('filter', 'url(#softShadow)');
+                const cap = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                cap.setAttribute('d', 'M-32,-10 C-18,-24 18,-24 32,-10 C18,-6 -18,-6 -32,-10 Z');
+                cap.setAttribute('fill', '#22c55e');
+                g.appendChild(body); g.appendChild(cap);
+                for (let i = 0; i < 14; i++) {
+                    const seed = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    const ang = Math.random() * Math.PI * 2; const rad = 10 + Math.random() * 18;
+                    seed.setAttribute('cx', Math.cos(ang) * rad);
+                    seed.setAttribute('cy', -5 + Math.sin(ang) * rad);
+                    seed.setAttribute('r', '2'); seed.setAttribute('fill', '#fff59d');
+                    g.appendChild(seed);
+                }
+                decos.appendChild(g); makeDraggable(g); return g;
+            }
+
+            function addCandle(x, y) {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.dataset.x = x; g.dataset.y = y; g.dataset.s = 100; g.dataset.r = 0;
+                const body = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                body.setAttribute('x', '-8'); body.setAttribute('y', '-50'); body.setAttribute('width', '16'); body.setAttribute('height', '60'); body.setAttribute('rx', '4');
+                body.setAttribute('fill', '#60a5fa');
+                const stripe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                stripe.setAttribute('d', 'M-8,-40 L8,-20 M-8,-20 L8,0'); stripe.setAttribute('stroke', '#e0f2fe'); stripe.setAttribute('stroke-width', '4');
+                const flame = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                flame.setAttribute('d', 'M0,-64 C6,-58 8,-50 0,-40 C-8,-50 -6,-58 0,-64 Z');
+                flame.setAttribute('fill', '#fbbf24'); flame.setAttribute('stroke', '#f59e0b'); flame.setAttribute('stroke-width', '1');
+                g.appendChild(body); g.appendChild(stripe); g.appendChild(flame);
+                decos.appendChild(g); makeDraggable(g); return g;
+            }
+
+            function addFlower(x, y) {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.dataset.x = x; g.dataset.y = y; g.dataset.s = 100; g.dataset.r = Math.random() * 360 | 0;
+                for (let i = 0; i < 6; i++) {
+                    const petal = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+                    petal.setAttribute('cx', Math.cos(i * Math.PI / 3) * 12);
+                    petal.setAttribute('cy', Math.sin(i * Math.PI / 3) * 12);
+                    petal.setAttribute('rx', '8'); petal.setAttribute('ry', '16');
+                    petal.setAttribute('fill', '#f9a8d4');
+                    g.appendChild(petal);
+                }
+                const center = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                center.setAttribute('r', '6'); center.setAttribute('fill', '#fde68a'); g.appendChild(center);
+                decos.appendChild(g); makeDraggable(g); return g;
+            }
+
+            function addSprinkle(x, y) {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                g.setAttribute('x', x - 6); g.setAttribute('y', y - 2); g.setAttribute('width', '12'); g.setAttribute('height', '4'); g.setAttribute('rx', '2');
+                g.setAttribute('transform', `rotate(${(Math.random() * 360) | 0} ${x} ${y})`);
+                const colors = ['#ef4444', '#10b981', '#6366f1', '#f59e0b', '#ec4899', '#22d3ee'];
+                g.setAttribute('fill', colors[(Math.random() * colors.length) | 0]);
+                decos.appendChild(g);
+            }
+
+            function addText(x, y, content) {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.dataset.x = x; g.dataset.y = y; g.dataset.s = 100; g.dataset.r = 0;
+                const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                t.setAttribute('x', '0'); t.setAttribute('y', '0'); t.setAttribute('text-anchor', 'middle');
+                t.setAttribute('font-family', '"Baloo 2", system-ui, Arial');
+                t.setAttribute('font-size', '36'); t.setAttribute('fill', '#1f2937');
+                t.textContent = content || 'Happy Birthday!';
+                g.appendChild(t); decos.appendChild(g); makeDraggable(g); return g;
+            }
+
+            // Stage interactions for tools
+            let sprinkleDown = false;
+            stage.addEventListener('pointerdown', (e) => {
+                // Determine svg coords
+                const pt = stage.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const svgP = pt.matrixTransform(stage.getScreenCTM().inverse());
+
+                if (activeTool === 'strawberry') addStrawberry(svgP.x, svgP.y);
+                else if (activeTool === 'candle') addCandle(svgP.x, svgP.y);
+                else if (activeTool === 'flower') addFlower(svgP.x, svgP.y);
+                else if (activeTool === 'text') {
+                    const txt = prompt('Enter message text:', 'Happy Birthday!');
+                    if (txt) addText(svgP.x, svgP.y, txt);
+                }
+                else if (activeTool === 'sprinkles') {
+                    sprinkleDown = true; stage.style.cursor = 'crosshair'; addSprinkle(svgP.x, svgP.y);
+                }
+            });
+            stage.addEventListener('pointermove', (e) => {
+                if (!sprinkleDown) return;
+                const pt = stage.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(stage.getScreenCTM().inverse());
+                addSprinkle(p.x, p.y);
+            });
+            window.addEventListener('pointerup', () => { sprinkleDown = false; stage.style.cursor = 'default'; });
+
+            // Tool defaults
+            activeTool = 'strawberry';
+            tools.forEach(b => { if (b.dataset.tool === 'strawberry') b.classList.add('primary'); });
+
+            // Clicking on decoration selects (event delegation)
+            decos.addEventListener('pointerdown', (e) => {
+                const g = e.target.closest('g.decoration');
+                if (g) select(g);
+            });
+        })();
+    </script>
+</body>
+
+<audio id="soundPop" src="sounds/pop.mp3"></audio>
+
+<script>
+    const soundPop = document.getElementById('soundPop');
+    function playPop() {
+        soundPop.currentTime = 0; // restart sound each time
+        soundPop.play();
+    }
+
+    // Example: play when user adds decoration
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+        btn.addEventListener('click', playPop);
+    });
+</script>
+
+</html>
